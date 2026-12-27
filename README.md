@@ -12,8 +12,8 @@ Dashboard visualisasi data interaktif berbasis web menggunakan **HTML, CSS, Java
 
 > **Catatan:** Lengkapi tautan di bawah ini setelah source code diunggah ke GitHub dan di-deploy ke Vercel.
 
-- **Repository GitHub:** `<https://github.com/USERNAME/NAMA-REPO>`
-- **Deployment Vercel:** `<https://NAMA-PROYEK.vercel.app>`
+- **Repository GitHub:** <https://github.com/muhammadraafialhafiidh/visualisasi_data_berbasis_web>
+- **Deployment Vercel:** <https://visualisasidataberbasisweb.vercel.app/>
 
 ---
 
