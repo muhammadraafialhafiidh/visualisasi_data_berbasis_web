@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard Emisi CO₂ &amp; Gas Rumah Kaca Global (1960–2025)</title>
+  <meta
+    name="description"
+    content="Dashboard visualisasi data interaktif emisi CO₂ dan gas rumah kaca global berbasis data resmi Our World in Data (1960–2025) dan batas negara Natural Earth 1:110m."
+  />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="page-shell">
+    <!-- HEADER / MASTHEAD -->
+    <header class="masthead">
+      <div class="masthead-copy">
+        <p class="eyebrow">Atlas Data Iklim · 1960–2025</p>
+        <h1 class="page-title">Dashboard Emisi CO₂ &amp; Gas Rumah Kaca Global</h1>
+        <p class="page-subtitle">
+          Eksplorasi tren historis, ketimpangan per kapita, perbandingan antar negara, dan bauran sumber energi berbasis data resmi
+          <strong>Our World in Data</strong> serta geometri <strong>Natural Earth 1:110m</strong>.
+        </p>
+      </div>
+
+      <div class="control-dock" aria-label="Filter utama dashboard">
+        <div class="control-group control-entity">
+          <label class="control-label" for="entitySelect">Cakupan Negara / Kawasan</label>
+          <div class="entity-row">
+            <select id="entitySelect" class="select-input" aria-label="Pilih negara atau kawasan"></select>
+            <button type="button" id="btnIndonesia" class="chip-btn" title="Fokus cepat ke Indonesia">
+              Indonesia
+            </button>
+          </div>
+        </div>
+
+        <div class="control-group control-year">
+          <div class="control-label-row">
+            <label class="control-label" for="yearSlider">Tahun Pengamatan</label>
+            <span id="yearReadout" class="year-readout">2025</span>
+          </div>
+          <div class="year-row">
+            <button
+              type="button"
+              id="btnPlay"
+              class="icon-btn"
+              aria-label="Putar animasi tahun"
+              title="Putar / jeda animasi kronologis"
+            >
+              <svg id="playIcon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                <path d="M4 2.5L13 8L4 13.5V2.5Z" fill="currentColor" />
+              </svg>
+              <svg id="pauseIcon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" hidden>
+                <rect x="3.5" y="2.5" width="3.2" height="11" rx="0.8" fill="currentColor" />
+                <rect x="9.3" y="2.5" width="3.2" height="11" rx="0.8" fill="currentColor" />
+              </svg>
+            </button>
+            <input
+              type="range"
+              id="yearSlider"
+              class="range-input"
+              min="1960"
+              max="2025"
+              value="2025"
+              step="1"
+              aria-label="Geser untuk memilih tahun"
+            />
+            <button
+              type="button"
+              id="btnReset"
+              class="ghost-btn"
+              title="Kembalikan filter ke Dunia tahun 2025"
+            >
+              Reset
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- ERROR BANNER (visible only on fetch failure, e.g. opened via file://) -->
+    <section id="errorBanner" class="error-banner" role="alert" hidden>
+      <h2>Gagal memuat data lokal</h2>
+      <p id="errorText">
+        Pastikan dashboard dijalankan melalui HTTP server lokal (misalnya <code>python -m http.server</code>) atau melalui deployment Vercel agar file JSON dapat dimuat.
+      </p>
+    </section>
+
+    <!-- ACTIVE SELECTION CONTEXT BAR -->
+    <div id="contextBar" class="context-bar" hidden>
+      <div class="context-info">
+        <span class="context-dot" aria-hidden="true"></span>
+        <span id="contextLabel">Menampilkan data untuk <strong>Indonesia</strong></span>
+      </div>
+      <button type="button" id="btnBackWorld" class="link-btn">Kembali ke Dunia</button>
+    </div>
+
+    <!-- KPI SUMMARY STRIP -->
+    <section class="kpi-grid" aria-label="Ringkasan indikator utama">
+      <article class="kpi-card">
+        <div class="kpi-head">
+          <span class="kpi-label">Total Emisi CO₂</span>
+          <span id="kpiCo2Delta" class="delta-badge neutral">—</span>
+        </div>
+        <div class="kpi-value-row">
+          <span id="kpiCo2Value" class="kpi-value">—</span>
+          <span class="kpi-unit">Mt CO₂</span>
+        </div>
+        <p id="kpiCo2Sub" class="kpi-sub">Memuat data...</p>
+      </article>
+
+      <article class="kpi-card">
+        <div class="kpi-head">
+          <span class="kpi-label">Emisi per Kapita</span>
+          <span id="kpiPcBadge" class="delta-badge neutral">—</span>
+        </div>
+        <div class="kpi-value-row">
+          <span id="kpiPcValue" class="kpi-value">—</span>
+          <span class="kpi-unit">t / orang</span>
+        </div>
+        <p id="kpiPcSub" class="kpi-sub">Memuat data...</p>
+      </article>
+
+      <article class="kpi-card">
+        <div class="kpi-head">
+          <span class="kpi-label">Emisi Kumulatif</span>
+          <span id="kpiShareBadge" class="delta-badge neutral">—</span>
+        </div>
+        <div class="kpi-value-row">
+          <span id="kpiCumValue" class="kpi-value">—</span>
+          <span class="kpi-unit">Gt CO₂</span>
+        </div>
+        <p id="kpiCumSub" class="kpi-sub">Memuat data...</p>
+      </article>
+
+      <article class="kpi-card">
+        <div class="kpi-head">
+          <span class="kpi-label">Total Gas Rumah Kaca</span>
+          <span id="kpiGhgYearBadge" class="delta-badge neutral">—</span>
+        </div>
+        <div class="kpi-value-row">
+          <span id="kpiGhgValue" class="kpi-value">—</span>
+          <span class="kpi-unit">Mt CO₂e</span>
+        </div>
+        <p id="kpiGhgSub" class="kpi-sub">Memuat data...</p>
+      </article>
+    </section>
+
+    <!-- MAIN CONTENT -->
+    <main class="dashboard-main">
+      <!-- 1. WORLD CHOROPLETH MAP (Natural Earth 1:110m Admin 0) -->
+      <section class="panel map-panel" aria-labelledby="mapTitle">
+        <div class="panel-header">
+          <div>
+            <h2 id="mapTitle" class="panel-title">Peta Sebaran Emisi CO₂ Global</h2>
+            <p id="mapSubtitle" class="panel-desc">
+              Proyeksi Equal Earth dari poligon Natural Earth 1:110m · Klik negara untuk memfilter seluruh grafik.
+            </p>
+          </div>
+          <div class="segmented" role="tablist" aria-label="Pilih metrik peta" id="mapMetricTabs">
+            <button type="button" class="seg-btn active" data-metric="co2" role="tab" aria-selected="true">Total CO₂</button>
+            <button type="button" class="seg-btn" data-metric="pc" role="tab" aria-selected="false">Per Kapita</button>
+            <button type="button" class="seg-btn" data-metric="cum" role="tab" aria-selected="false">Kumulatif</button>
+            <button type="button" class="seg-btn" data-metric="gr" role="tab" aria-selected="false">Tumbuh YoY</button>
+          </div>
+        </div>
+
+        <div class="map-viewport" id="mapViewport">
+          <svg
+            id="worldMapSvg"
+            class="world-map-svg"
+            viewBox="0 0 960 465"
+            role="img"
+            aria-label="Peta kloroplet emisi karbon dioksida dunia"
+          ></svg>
+          <div id="mapTooltip" class="floating-tooltip" role="tooltip" hidden></div>
+        </div>
+
+        <div class="map-footer">
+          <div class="legend-wrap" id="mapLegend" aria-label="Legenda skala warna peta"></div>
+          <p class="map-hint">
+            Wilayah abu-abu menandakan data tidak tersedia atau tidak tercakup pada skala 1:110m.
+          </p>
+        </div>
+      </section>
+
+      <!-- 2. BAR CHART + PIE CHART ROW (Chart.js) -->
+      <div class="chart-row-split">
+        <!-- BAR CHART -->
+        <section class="panel" aria-labelledby="barTitle">
+          <div class="panel-header panel-header-stack">
+            <div class="panel-header-top">
+              <div>
+                <h2 id="barTitle" class="panel-title">Perbandingan Antar Kategori</h2>
+                <p id="barSubtitle" class="panel-desc">10 negara emitor terbesar — klik batang untuk memilih negara.</p>
+              </div>
+              <span class="chart-type-tag">Bar Chart</span>
+            </div>
+            <div class="panel-controls">
+              <div class="segmented" id="barGroupTabs" role="tablist" aria-label="Kategori bar chart">
+                <button type="button" class="seg-btn active" data-group="top10" role="tab" aria-selected="true">Top 10</button>
+                <button type="button" class="seg-btn" data-group="asean" role="tab" aria-selected="false">ASEAN</button>
+                <button type="button" class="seg-btn" data-group="continent" role="tab" aria-selected="false">Kawasan</button>
+                <button type="button" class="seg-btn" data-group="income" role="tab" aria-selected="false">Pendapatan</button>
+              </div>
+              <div class="segmented" id="barMetricTabs" role="tablist" aria-label="Metrik bar chart">
+                <button type="button" class="seg-btn active" data-metric="co2" role="tab" aria-selected="true">Total</button>
+                <button type="button" class="seg-btn" data-metric="pc" role="tab" aria-selected="false">Per Kapita</button>
+                <button type="button" class="seg-btn" data-metric="cum" role="tab" aria-selected="false">Kumulatif</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="chart-canvas-wrap bar-canvas-wrap">
+            <canvas id="barChart" aria-label="Grafik batang perbandingan emisi CO2"></canvas>
+          </div>
+          <p id="barNote" class="chart-footnote"></p>
+        </section>
+
+        <!-- PIE CHART -->
+        <section class="panel" aria-labelledby="pieTitle">
+          <div class="panel-header panel-header-stack">
+            <div class="panel-header-top">
+              <div>
+                <h2 id="pieTitle" class="panel-title">Komposisi Emisi CO₂</h2>
+                <p id="pieSubtitle" class="panel-desc">Proporsi berdasarkan sumber bahan bakar dan proses industri.</p>
+              </div>
+              <span class="chart-type-tag">Pie Chart</span>
+            </div>
+            <div class="panel-controls">
+              <div class="segmented" id="pieModeTabs" role="tablist" aria-label="Mode komposisi pie chart">
+                <button type="button" class="seg-btn active" data-mode="fuel" role="tab" aria-selected="true">Sumber Energi</button>
+                <button type="button" class="seg-btn" data-mode="region" role="tab" aria-selected="false">Kontribusi Kawasan</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="pie-layout">
+            <div class="chart-canvas-wrap pie-canvas-wrap">
+              <canvas id="pieChart" aria-label="Grafik lingkaran proporsi emisi CO2"></canvas>
+              <div id="pieEmpty" class="chart-empty" hidden>
+                Rincian sumber emisi belum tersedia untuk entitas dan tahun yang dipilih.
+              </div>
+            </div>
+            <ul id="pieLegend" class="custom-legend" aria-label="Keterangan rincian proporsi"></ul>
+          </div>
+          <p id="pieNote" class="chart-footnote"></p>
+        </section>
+      </div>
+
+      <!-- 3. LINE CHART (Chart.js) -->
+      <section class="panel" aria-labelledby="lineTitle">
+        <div class="panel-header panel-header-stack">
+          <div class="panel-header-top">
+            <div>
+              <h2 id="lineTitle" class="panel-title">Tren Historis Emisi CO₂</h2>
+              <p id="lineSubtitle" class="panel-desc">Perubahan emisi tahunan dengan penanda vertikal tahun pengamatan aktif.</p>
+            </div>
+            <span class="chart-type-tag">Line Chart</span>
+          </div>
+          <div class="panel-controls">
+            <div class="segmented" id="lineModeTabs" role="tablist" aria-label="Mode grafik tren">
+              <button type="button" class="seg-btn active" data-mode="compare_co2" role="tab" aria-selected="true">Total CO₂</button>
+              <button type="button" class="seg-btn" data-mode="compare_pc" role="tab" aria-selected="false">Per Kapita</button>
+              <button type="button" class="seg-btn" data-mode="fuel_stack" role="tab" aria-selected="false">Bauran Sumber</button>
+            </div>
+            <div class="segmented" id="lineRangeTabs" role="tablist" aria-label="Rentang tahun grafik tren">
+              <button type="button" class="seg-btn active" data-start="1960" role="tab" aria-selected="true">1960–2025</button>
+              <button type="button" class="seg-btn" data-start="1990" role="tab" aria-selected="false">1990–2025</button>
+              <button type="button" class="seg-btn" data-start="2000" role="tab" aria-selected="false">2000–2025</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="chart-canvas-wrap line-canvas-wrap">
+          <canvas id="lineChart" aria-label="Grafik garis tren historis emisi CO2"></canvas>
+        </div>
+        <p id="lineNote" class="chart-footnote"></p>
+      </section>
+
+      <!-- 4. DATA-DRIVEN INSIGHTS -->
+      <section class="insights-section" aria-labelledby="insightsTitle">
+        <h2 id="insightsTitle" class="section-heading">Temuan Utama Data</h2>
+        <div id="insightsGrid" class="insights-grid"></div>
+      </section>
+
+      <!-- 5. COUNTRY DATA EXPLORER TABLE -->
+      <section class="panel table-panel" aria-labelledby="tableTitle">
+        <div class="panel-header panel-header-stack">
+          <div class="panel-header-top">
+            <div>
+              <h2 id="tableTitle" class="panel-title">Eksplorasi Tabel Data Negara</h2>
+              <p id="tableSubtitle" class="panel-desc">Klik baris negara mana pun untuk langsung meninjau profil lengkapnya.</p>
+            </div>
+            <span id="tableCount" class="mono-meta">—</span>
+          </div>
+          <div class="table-controls">
+            <div class="search-wrap">
+              <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                <circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" stroke-width="1.5" />
+                <path d="M10.5 10.5L14 14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+              </svg>
+              <input
+                type="search"
+                id="tableSearch"
+                class="text-input"
+                placeholder="Cari negara atau kode ISO..."
+                aria-label="Cari negara atau kode ISO"
+              />
+            </div>
+            <select id="tableContinentFilter" class="select-input compact-select" aria-label="Filter kawasan">
+              <option value="ALL">Semua Kawasan</option>
+              <option value="Asia">Asia</option>
+              <option value="Eropa">Eropa</option>
+              <option value="Amerika Utara">Amerika Utara</option>
+              <option value="Amerika Selatan">Amerika Selatan</option>
+              <option value="Afrika">Afrika</option>
+              <option value="Oseania">Oseania</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th class="col-rank">#</th>
+                <th data-sort="name" class="sortable">Negara <span class="sort-ind"></span></th>
+                <th data-sort="continent" class="sortable">Kawasan <span class="sort-ind"></span></th>
+                <th data-sort="co2" class="sortable num-col active-sort">CO₂ (Mt) <span class="sort-ind">↓</span></th>
+                <th data-sort="pc" class="sortable num-col">Per Kapita (t) <span class="sort-ind"></span></th>
+                <th data-sort="sh" class="sortable num-col">Pangsa Dunia <span class="sort-ind"></span></th>
+                <th data-sort="gr" class="sortable num-col">YoY (%) <span class="sort-ind"></span></th>
+                <th data-sort="cum" class="sortable num-col">Kumulatif (Gt) <span class="sort-ind"></span></th>
+              </tr>
+            </thead>
+            <tbody id="tableBody"></tbody>
+          </table>
+        </div>
+
+        <div class="table-pagination">
+          <span id="pageInfo" class="mono-meta">—</span>
+          <div class="pager-btns">
+            <button type="button" id="btnPrevPage" class="ghost-btn">Sebelumnya</button>
+            <button type="button" id="btnNextPage" class="ghost-btn">Berikutnya</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- FOOTER / ATTRIBUTION -->
+    <footer class="site-footer">
+      <div class="footer-grid">
+        <div>
+          <h3 class="footer-title">Sumber Data Resmi</h3>
+          <ul class="footer-links">
+            <li>
+              <a href="https://owid-public.owid.io/data/co2/owid-co2-data.csv" target="_blank" rel="noopener noreferrer">
+                Our World in Data — CO₂ and Greenhouse Gas Emissions (CSV)
+              </a>
+              <span class="footer-sub">
+                · <a href="https://github.com/owid/co2-data" target="_blank" rel="noopener noreferrer">Dokumentasi Codebook</a>
+              </span>
+            </li>
+            <li>
+              <a href="https://www.naturalearthdata.com/downloads/110m-cultural-vectors/" target="_blank" rel="noopener noreferrer">
+                Natural Earth Data — 1:110m Admin 0 – Countries
+              </a>
+              <span class="footer-sub">
+                · <a href="https://naciscdn.org/naturalearth/110m/cultural/ne_110m_admin_0_countries.zip" target="_blank" rel="noopener noreferrer">Shapefile ZIP</a>
+              </span>
+            </li>
+          </ul>
+        </div>
+        <div>
+          <h3 class="footer-title">Catatan Metodologi</h3>
+          <p class="footer-note">
+            Data emisi CO₂ mencakup bahan bakar fosil dan industri (berbasis Global Carbon Project), tersedia hingga tahun
+            <strong id="metaMaxYear">2025</strong>. Data Total Gas Rumah Kaca (GRK, satuan Mt CO₂e) tersedia hingga
+            <strong id="metaGhgYear">2024</strong>. Angka ditampilkan dalam format lokal Indonesia (titik sebagai pemisah ribuan, koma sebagai desimal).
+          </p>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>Tugas Visualisasi Data · HTML, CSS, JavaScript &amp; Chart.js</span>
+        <span id="metaGenerated">Diperbarui dari sumber resmi</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Local pinned Chart.js UMD (zero CDN dependency risk) -->
+  <script src="vendor/chart.umd.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

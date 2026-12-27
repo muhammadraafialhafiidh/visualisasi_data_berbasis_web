@@ -1,0 +1,11 @@
+# Raw downloaded datasets (re-downloadable from official URLs)
+raw_data/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+__pycache__/
+*.pyc
+.vscode/
+.vercel/
