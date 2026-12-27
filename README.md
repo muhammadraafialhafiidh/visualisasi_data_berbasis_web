@@ -2,6 +2,12 @@
 
 Dashboard visualisasi data interaktif berbasis web menggunakan **HTML, CSS, JavaScript, dan Chart.js** untuk menganalisis emisi karbon dioksida (CO₂) serta gas rumah kaca global periode **1960–2025**. Dashboard ini menggabungkan data tabular **Our World in Data (OWID)** dengan peta poligon batas negara **Natural Earth 1:110m**.
 
+## Identitas Mahasiswa
+
+- **Nama:** Muhammad Raafi Al Hafiidh
+- **NIM:** 2311102070
+- **Mata Kuliah:** Visualisasi Data
+
 ## Link Deployment & Repository
 
 > **Catatan:** Lengkapi tautan di bawah ini setelah source code diunggah ke GitHub dan di-deploy ke Vercel.
